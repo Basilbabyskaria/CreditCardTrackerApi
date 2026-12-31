@@ -38,7 +38,7 @@ const loginUser = async (req, res) => {
         },
       },
       process.env.JWT_SECRET,
-      { expiresIn: "1m" },
+      { expiresIn: "10m" },
     );
     return res.status(200).json({ token: accessToken });
   } else {
@@ -47,7 +47,11 @@ const loginUser = async (req, res) => {
 };
 
 const currentUser =  (req, res) => {
-  res.json(req.user);
+    const {user,email} = req
+ return res.status(200).json({
+    username:user,
+    email:email
+ });
 };
 
 export { registerUser, loginUser, currentUser };
