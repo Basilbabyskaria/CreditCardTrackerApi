@@ -1,6 +1,7 @@
-import { AppError } from "../errorHandler.js";
+import { AppError } from "../middleware/errorHandler.js";
 import userModel from "../models/userModel.js";
 import bcrypt from "bcrypt";
+import jwt from "jsonwebtoken";
 
 const registerUser = async (req, res) => {
   const { username, email, password } = req.body;
@@ -24,16 +25,29 @@ const registerUser = async (req, res) => {
   }
 };
 
-const loginUser = (req, res) => {
-  const user = userModel.findOne({ email });
-  if (!user) {
-    throw new AppError("User is not Registered", 401);
+const loginUser = async (req, res) => {
+  const { email, password } = req.body;
+  const user = await userModel.findOne({ email }).select("+password");
+  if (user && (await bcrypt.compare(password, user.password))) {
+    const accessToken = jwt.sign(
+      {
+        currentUser: {
+          username: user.username,
+          email: user.email,
+          id: user._id,
+        },
+      },
+      process.env.JWT_SECRET,
+      { expiresIn: "1m" },
+    );
+    return res.status(200).json({ token: accessToken });
+  } else {
+    throw new AppError("Wrong Password Or User is not Registered", 401);
   }
-  
 };
 
-const currentUser = (req, res) => {
-  throw new AppError("current", 401);
+const currentUser =  (req, res) => {
+  res.json(req.user);
 };
 
 export { registerUser, loginUser, currentUser };
